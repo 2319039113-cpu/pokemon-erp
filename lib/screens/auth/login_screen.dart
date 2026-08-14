@@ -7,12 +7,14 @@ class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  State<LoginScreen> createState() =>
+      _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-
-  final AuthService _authService = AuthService();
+class _LoginScreenState
+    extends State<LoginScreen> {
+  final AuthService _authService =
+      AuthService();
 
   final TextEditingController _emailController =
       TextEditingController();
@@ -27,18 +29,17 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+
     super.dispose();
   }
 
   // =====================================================
-  // LOGIN
+  // LOGIN CORREO + CONTRASEÑA
   // =====================================================
 
   Future<void> _iniciarSesion() async {
-
     if (_emailController.text.trim().isEmpty ||
         _passwordController.text.isEmpty) {
-
       _mostrarMensaje(
         'Ingresa tu correo y contraseña',
       );
@@ -51,20 +52,17 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-
       await _authService.iniciarSesion(
-        email: _emailController.text,
-        password: _passwordController.text,
+        email:
+            _emailController.text,
+        password:
+            _passwordController.text,
       );
-
     } catch (e) {
-
       _mostrarMensaje(
-        'No se pudo iniciar sesión: ${e.toString()}',
+        'No se pudo iniciar sesión: $e',
       );
-
     } finally {
-
       if (mounted) {
         setState(() {
           _cargando = false;
@@ -74,27 +72,22 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // =====================================================
-  // GOOGLE
+  // LOGIN GOOGLE
   // =====================================================
 
   Future<void> _loginGoogle() async {
-
     setState(() {
       _cargando = true;
     });
 
     try {
-
-      await _authService.iniciarSesionGoogle();
-
+      await _authService
+          .iniciarSesionConGoogle();
     } catch (e) {
-
       _mostrarMensaje(
-        'Error con Google: ${e.toString()}',
+        'Error con Google: $e',
       );
-
     } finally {
-
       if (mounted) {
         setState(() {
           _cargando = false;
@@ -107,13 +100,17 @@ class _LoginScreenState extends State<LoginScreen> {
   // MENSAJE
   // =====================================================
 
-  void _mostrarMensaje(String mensaje) {
-
+  void _mostrarMensaje(
+    String mensaje,
+  ) {
     if (!mounted) return;
 
-    ScaffoldMessenger.of(context).showSnackBar(
+    ScaffoldMessenger.of(context)
+        .showSnackBar(
       SnackBar(
-        content: Text(mensaje),
+        content: Text(
+          mensaje,
+        ),
       ),
     );
   }
@@ -123,88 +120,122 @@ class _LoginScreenState extends State<LoginScreen> {
   // =====================================================
 
   @override
-  Widget build(BuildContext context) {
-
+  Widget build(
+    BuildContext context,
+  ) {
     return Scaffold(
-
       body: SafeArea(
-
         child: Center(
-
           child: SingleChildScrollView(
-
-            padding: const EdgeInsets.all(28),
+            padding:
+                const EdgeInsets.all(
+              28,
+            ),
 
             child: ConstrainedBox(
-
-              constraints: const BoxConstraints(
+              constraints:
+                  const BoxConstraints(
                 maxWidth: 450,
               ),
 
               child: Column(
-
                 crossAxisAlignment:
-                    CrossAxisAlignment.stretch,
+                    CrossAxisAlignment
+                        .stretch,
 
                 children: [
-
                   const Icon(
                     Icons.catching_pokemon,
                     size: 90,
                     color: Colors.red,
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(
+                    height: 20,
+                  ),
 
                   const Text(
                     'Pokémon ERP',
-                    textAlign: TextAlign.center,
+                    textAlign:
+                        TextAlign.center,
                     style: TextStyle(
                       fontSize: 32,
-                      fontWeight: FontWeight.bold,
+                      fontWeight:
+                          FontWeight.bold,
                     ),
                   ),
 
-                  const SizedBox(height: 8),
+                  const SizedBox(
+                    height: 8,
+                  ),
 
                   const Text(
                     'Sistema de gestión empresarial',
-                    textAlign: TextAlign.center,
+                    textAlign:
+                        TextAlign.center,
                     style: TextStyle(
                       color: Colors.grey,
                     ),
                   ),
 
-                  const SizedBox(height: 40),
+                  const SizedBox(
+                    height: 40,
+                  ),
+
+                  // =================================================
+                  // CORREO
+                  // =================================================
 
                   TextField(
-                    controller: _emailController,
+                    controller:
+                        _emailController,
 
                     keyboardType:
-                        TextInputType.emailAddress,
+                        TextInputType
+                            .emailAddress,
 
-                    decoration: const InputDecoration(
-                      labelText: 'Correo electrónico',
+                    decoration:
+                        const InputDecoration(
+                      labelText:
+                          'Correo electrónico',
+
                       prefixIcon:
-                          Icon(Icons.email_outlined),
-                      border: OutlineInputBorder(),
+                          Icon(
+                        Icons.email_outlined,
+                      ),
+
+                      border:
+                          OutlineInputBorder(),
                     ),
                   ),
 
-                  const SizedBox(height: 16),
+                  const SizedBox(
+                    height: 16,
+                  ),
+
+                  // =================================================
+                  // PASSWORD
+                  // =================================================
 
                   TextField(
-                    controller: _passwordController,
+                    controller:
+                        _passwordController,
 
-                    obscureText: _ocultarPassword,
+                    obscureText:
+                        _ocultarPassword,
 
-                    decoration: InputDecoration(
-                      labelText: 'Contraseña',
+                    decoration:
+                        InputDecoration(
+                      labelText:
+                          'Contraseña',
 
                       prefixIcon:
-                          const Icon(Icons.lock_outline),
+                          const Icon(
+                        Icons.lock_outline,
+                      ),
 
-                      suffixIcon: IconButton(
+                      suffixIcon:
+                          IconButton(
                         icon: Icon(
                           _ocultarPassword
                               ? Icons.visibility
@@ -212,12 +243,10 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
 
                         onPressed: () {
-
                           setState(() {
                             _ocultarPassword =
                                 !_ocultarPassword;
                           });
-
                         },
                       ),
 
@@ -226,14 +255,20 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(
+                    height: 10,
+                  ),
+
+                  // =================================================
+                  // RECUPERAR PASSWORD
+                  // =================================================
 
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment:
+                        Alignment.centerRight,
 
                     child: TextButton(
                       onPressed: () {
-
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -241,7 +276,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                 const RecuperarPasswordScreen(),
                           ),
                         );
-
                       },
 
                       child: const Text(
@@ -250,7 +284,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 10),
+                  const SizedBox(
+                    height: 10,
+                  ),
+
+                  // =================================================
+                  // LOGIN NORMAL
+                  // =================================================
 
                   SizedBox(
                     height: 52,
@@ -276,13 +316,19 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(
+                    height: 20,
+                  ),
 
-                  Row(
-                    children: const [
+                  // =================================================
+                  // DIVISOR
+                  // =================================================
 
+                  const Row(
+                    children: [
                       Expanded(
-                        child: Divider(),
+                        child:
+                            Divider(),
                       ),
 
                       Padding(
@@ -290,32 +336,43 @@ class _LoginScreenState extends State<LoginScreen> {
                             EdgeInsets.symmetric(
                           horizontal: 12,
                         ),
-                        child: Text('O'),
+
+                        child:
+                            Text('O'),
                       ),
 
                       Expanded(
-                        child: Divider(),
+                        child:
+                            Divider(),
                       ),
                     ],
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(
+                    height: 20,
+                  ),
+
+                  // =================================================
+                  // GOOGLE
+                  // =================================================
 
                   SizedBox(
                     height: 52,
 
-                    child: OutlinedButton.icon(
-
+                    child:
+                        OutlinedButton.icon(
                       onPressed:
                           _cargando
                               ? null
                               : _loginGoogle,
 
-                      icon: const Icon(
+                      icon:
+                          const Icon(
                         Icons.account_circle,
                       ),
 
-                      label: const Text(
+                      label:
+                          const Text(
                         'CONTINUAR CON GOOGLE',
                       ),
                     ),

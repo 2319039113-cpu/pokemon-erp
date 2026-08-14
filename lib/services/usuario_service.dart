@@ -8,30 +8,36 @@ class UsuarioService {
   // OBTENER MI PERFIL
   // =====================================================
 
-  Future<Map<String, dynamic>?> obtenerMiPerfil() async {
-    final usuario = _supabase.auth.currentUser;
+  Future<Map<String, dynamic>?>
+      obtenerMiPerfil() async {
+    final usuario =
+        _supabase.auth.currentUser;
 
     if (usuario == null) {
       return null;
     }
 
-    final response = await _supabase
-        .from('profiles')
-        .select('''
-          id,
-          nombre,
-          apellido,
-          telefono,
-          activo,
-          rol_id,
-          roles (
-            id,
-            nombre,
-            descripcion
-          )
-        ''')
-        .eq('id', usuario.id)
-        .maybeSingle();
+    final response =
+        await _supabase
+            .from('profiles')
+            .select('''
+              id,
+              nombre,
+              apellido,
+              telefono,
+              activo,
+              rol_id,
+              roles (
+                id,
+                nombre,
+                descripcion
+              )
+            ''')
+            .eq(
+              'id',
+              usuario.id,
+            )
+            .maybeSingle();
 
     return response;
   }
@@ -40,32 +46,41 @@ class UsuarioService {
   // OBTENER MI ROL
   // =====================================================
 
-  Future<String?> obtenerMiRol() async {
-    final perfil = await obtenerMiPerfil();
+  Future<String?>
+      obtenerMiRol() async {
+    final perfil =
+        await obtenerMiPerfil();
 
     if (perfil == null) {
       return null;
     }
 
-    final rolData = perfil['roles'];
+    final rolData =
+        perfil['roles'];
 
     if (rolData == null) {
       return null;
     }
 
-    if (rolData is Map<String, dynamic>) {
-      return rolData['nombre']?.toString();
+    if (rolData
+        is Map<String, dynamic>) {
+      return rolData['nombre']
+          ?.toString();
     }
 
-    if (rolData is List && rolData.isNotEmpty) {
-      final primerRol = rolData.first;
+    if (rolData is Map) {
+      return rolData['nombre']
+          ?.toString();
+    }
 
-      if (primerRol is Map<String, dynamic>) {
-        return primerRol['nombre']?.toString();
-      }
+    if (rolData is List &&
+        rolData.isNotEmpty) {
+      final primero =
+          rolData.first;
 
-      if (primerRol is Map) {
-        return primerRol['nombre']?.toString();
+      if (primero is Map) {
+        return primero['nombre']
+            ?.toString();
       }
     }
 
@@ -73,27 +88,28 @@ class UsuarioService {
   }
 
   // =====================================================
-  // OBTENER TODOS LOS USUARIOS
+  // OBTENER USUARIOS
   // =====================================================
 
   Future<List<Map<String, dynamic>>>
       obtenerUsuarios() async {
-    final response = await _supabase
-        .from('profiles')
-        .select('''
-          id,
-          nombre,
-          apellido,
-          telefono,
-          activo,
-          rol_id,
-          roles (
-            id,
-            nombre,
-            descripcion
-          )
-        ''')
-        .order('nombre');
+    final response =
+        await _supabase
+            .from('profiles')
+            .select('''
+              id,
+              nombre,
+              apellido,
+              telefono,
+              activo,
+              rol_id,
+              roles (
+                id,
+                nombre,
+                descripcion
+              )
+            ''')
+            .order('nombre');
 
     return List<Map<String, dynamic>>.from(
       response,
@@ -101,7 +117,7 @@ class UsuarioService {
   }
 
   // =====================================================
-  // CAMBIAR ESTADO DE USUARIO
+  // CAMBIAR ESTADO
   // =====================================================
 
   Future<void> cambiarEstadoUsuario(
@@ -113,7 +129,10 @@ class UsuarioService {
         .update({
           'activo': activo,
         })
-        .eq('id', userId);
+        .eq(
+          'id',
+          userId,
+        );
   }
 
   // =====================================================
@@ -129,20 +148,25 @@ class UsuarioService {
         .update({
           'rol_id': rolId,
         })
-        .eq('id', userId);
+        .eq(
+          'id',
+          userId,
+        );
   }
 
   // =====================================================
-  // INVITAR EMPLEADO
+  // CREAR EMPLEADO
   // =====================================================
 
   Future<void> invitarEmpleado({
     required String email,
     required String nombre,
     required String apellido,
+    required String password,
     required String rol,
   }) async {
-    final usuario = _supabase.auth.currentUser;
+    final usuario =
+        _supabase.auth.currentUser;
 
     if (usuario == null) {
       throw Exception(
@@ -150,11 +174,9 @@ class UsuarioService {
       );
     }
 
-    final session = _supabase.auth.currentSession;
-
-    if (session == null) {
+    if (password.length < 8) {
       throw Exception(
-        'La sesión actual no es válida.',
+        'La contraseña debe tener al menos 8 caracteres.',
       );
     }
 
@@ -162,41 +184,48 @@ class UsuarioService {
         await _supabase.functions.invoke(
       'invitar-empleado',
       body: {
-        'email': email.trim().toLowerCase(),
-        'nombre': nombre.trim(),
-        'apellido': apellido.trim(),
-        'rol': rol.trim(),
+        'email':
+            email.trim().toLowerCase(),
+
+        'nombre':
+            nombre.trim(),
+
+        'apellido':
+            apellido.trim(),
+
+        'password':
+            password,
+
+        'rol':
+            rol.trim(),
       },
     );
 
-    final data = response.data;
+    final data =
+        response.data;
 
     if (response.status < 200 ||
         response.status >= 300) {
       String mensaje =
-          'No se pudo enviar la invitación.';
+          'No se pudo crear el usuario.';
 
       if (data is Map &&
           data['error'] != null) {
-        mensaje = data['error'].toString();
+        mensaje =
+            data['error'].toString();
       }
 
-      throw Exception(mensaje);
+      throw Exception(
+        mensaje,
+      );
     }
 
-    if (data is Map) {
-      if (data['success'] == false) {
-        throw Exception(
-          data['error']?.toString() ??
-              'No se pudo enviar la invitación.',
-        );
-      }
-
-      if (data['error'] != null) {
-        throw Exception(
-          data['error'].toString(),
-        );
-      }
+    if (data is Map &&
+        data['success'] != true) {
+      throw Exception(
+        data['error']?.toString() ??
+            'No se pudo crear el usuario.',
+      );
     }
   }
 }

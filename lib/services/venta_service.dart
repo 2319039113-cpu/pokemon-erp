@@ -45,23 +45,12 @@ class VentaService {
     await _supabase
         .from('clientes')
         .insert({
-          'nombre':
-              nombre.trim(),
-
-          'apellido':
-              apellido?.trim(),
-
-          'telefono':
-              telefono?.trim(),
-
-          'email':
-              email?.trim(),
-
-          'direccion':
-              direccion?.trim(),
-
-          'activo':
-              true,
+          'nombre': nombre.trim(),
+          'apellido': apellido?.trim(),
+          'telefono': telefono?.trim(),
+          'email': email?.trim(),
+          'direccion': direccion?.trim(),
+          'activo': true,
         });
   }
 
@@ -76,24 +65,13 @@ class VentaService {
     await _supabase
         .from('clientes')
         .update({
-          'nombre':
-              nombre.trim(),
-
-          'apellido':
-              apellido?.trim(),
-
-          'telefono':
-              telefono?.trim(),
-
-          'email':
-              email?.trim(),
-
-          'direccion':
-              direccion?.trim(),
-
+          'nombre': nombre.trim(),
+          'apellido': apellido?.trim(),
+          'telefono': telefono?.trim(),
+          'email': email?.trim(),
+          'direccion': direccion?.trim(),
           'actualizado_en':
-              DateTime.now()
-                  .toIso8601String(),
+              DateTime.now().toIso8601String(),
         })
         .eq('id', id);
   }
@@ -186,7 +164,7 @@ class VentaService {
   }
 
   // =====================================================
-  // DETALLE
+  // DETALLE DE VENTA
   // =====================================================
 
   Future<List<Map<String, dynamic>>>
@@ -222,7 +200,7 @@ class VentaService {
   }
 
   // =====================================================
-  // REGISTRAR
+  // REGISTRAR VENTA
   // =====================================================
 
   Future<int> registrarVenta({
@@ -233,11 +211,189 @@ class VentaService {
     required String metodoPago,
     String? notas,
   }) async {
+    // ===================================================
+    // VALIDACIONES GENERALES
+    // ===================================================
+
     if (items.isEmpty) {
       throw Exception(
         'Agrega productos a la venta.',
       );
     }
+
+    if (descuento < 0) {
+      throw Exception(
+        'El descuento general no puede ser negativo.',
+      );
+    }
+
+    if (impuestos < 0) {
+      throw Exception(
+        'Los impuestos no pueden ser negativos.',
+      );
+    }
+
+    // ===================================================
+    // NORMALIZAR PRODUCTOS
+    // ===================================================
+    //
+    // Aunque Flutter ya evita duplicados,
+    // aquí volvemos a agrupar por producto.
+    //
+    // Esto evita mandar dos registros del
+    // mismo producto por accidente.
+    // ===================================================
+
+    final Map<int, Map<String, dynamic>>
+        productosNormalizados = {};
+
+    for (final item in items) {
+      final productoId =
+          item.producto.id;
+
+      final cantidad =
+          item.cantidad;
+
+      final precio =
+          item.precioUnitario;
+
+      final descuentoItem =
+          item.descuento;
+
+      // -----------------------------------------------
+      // VALIDACIONES
+      // -----------------------------------------------
+
+      if (cantidad <= 0) {
+        throw Exception(
+          'La cantidad de ${item.producto.nombre} debe ser mayor a 0.',
+        );
+      }
+
+      if (cantidad >
+          item.producto.stock) {
+        throw Exception(
+          'No hay suficiente stock de ${item.producto.nombre}. '
+          'Disponible: ${item.producto.stock}.',
+        );
+      }
+
+      if (precio < 0) {
+        throw Exception(
+          'El precio de ${item.producto.nombre} no puede ser negativo.',
+        );
+      }
+
+      if (descuentoItem < 0) {
+        throw Exception(
+          'El descuento de ${item.producto.nombre} no puede ser negativo.',
+        );
+      }
+
+      // -----------------------------------------------
+      // PRODUCTO YA EXISTENTE
+      // -----------------------------------------------
+
+      if (productosNormalizados
+          .containsKey(productoId)) {
+        final existente =
+            productosNormalizados[
+                productoId]!;
+
+        final cantidadAnterior =
+            existente['cantidad'] as int;
+
+        final nuevaCantidad =
+            cantidadAnterior +
+                cantidad;
+
+        if (nuevaCantidad >
+            item.producto.stock) {
+          throw Exception(
+            'No hay suficiente stock de ${item.producto.nombre}. '
+            'Disponible: ${item.producto.stock}.',
+          );
+        }
+
+        existente['cantidad'] =
+            nuevaCantidad;
+
+        existente['precio_unitario'] =
+            precio;
+
+        existente['descuento'] =
+            descuentoItem;
+      } else {
+        // ---------------------------------------------
+        // PRODUCTO NUEVO
+        // ---------------------------------------------
+
+        productosNormalizados[
+            productoId] = {
+          'producto_id':
+              productoId,
+
+          'cantidad':
+              cantidad,
+
+          'precio_unitario':
+              precio,
+
+          'descuento':
+              descuentoItem,
+        };
+      }
+    }
+
+    final itemsJson =
+        productosNormalizados
+            .values
+            .toList();
+
+    // ===================================================
+    // DEBUG
+    // ===================================================
+    //
+    // Esto te permitirá ver exactamente qué
+    // está llegando a PostgreSQL.
+    // ===================================================
+
+    print(
+      '================ VENTA ================',
+    );
+
+    print(
+      'Cliente: $clienteId',
+    );
+
+    print(
+      'Productos enviados:',
+    );
+
+    for (final item
+        in itemsJson) {
+      print(item);
+    }
+
+    print(
+      'Descuento: $descuento',
+    );
+
+    print(
+      'Impuestos: $impuestos',
+    );
+
+    print(
+      'Método: $metodoPago',
+    );
+
+    print(
+      '=======================================',
+    );
+
+    // ===================================================
+    // RPC
+    // ===================================================
 
     final response =
         await _supabase.rpc(
@@ -245,30 +401,53 @@ class VentaService {
       params: {
         'p_cliente_id':
             clienteId,
+
         'p_items':
-            items
-                .map(
-                  (item) =>
-                      item.toMap(),
-                )
-                .toList(),
+            itemsJson,
+
         'p_descuento':
             descuento,
+
         'p_impuestos':
             impuestos,
+
         'p_metodo_pago':
-            metodoPago,
+            metodoPago.trim(),
+
         'p_notas':
             notas?.trim(),
       },
     );
 
+    // ===================================================
+    // ID DE VENTA
+    // ===================================================
+
+    if (response == null) {
+      throw Exception(
+        'Supabase no devolvió el ID de la venta.',
+      );
+    }
+
     if (response is int) {
       return response;
     }
 
-    return int.parse(
+    if (response is num) {
+      return response.toInt();
+    }
+
+    final ventaId =
+        int.tryParse(
       response.toString(),
     );
+
+    if (ventaId == null) {
+      throw Exception(
+        'Respuesta inválida al registrar la venta: $response',
+      );
+    }
+
+    return ventaId;
   }
 }

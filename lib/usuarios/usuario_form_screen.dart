@@ -12,7 +12,6 @@ class UsuarioFormScreen extends StatefulWidget {
 
 class _UsuarioFormScreenState
     extends State<UsuarioFormScreen> {
-
   final UsuarioService _usuarioService =
       UsuarioService();
 
@@ -28,27 +27,36 @@ class _UsuarioFormScreenState
   final _emailController =
       TextEditingController();
 
+  final _passwordController =
+      TextEditingController();
+
+  final _confirmarPasswordController =
+      TextEditingController();
+
   String _rol = 'ventas';
 
   bool _cargando = false;
 
+  bool _ocultarPassword = true;
+  bool _ocultarConfirmacion = true;
+
   @override
   void dispose() {
-
     _nombreController.dispose();
-
     _apellidoController.dispose();
-
     _emailController.dispose();
+    _passwordController.dispose();
+    _confirmarPasswordController.dispose();
 
     super.dispose();
   }
 
-  Future<void> _enviarInvitacion() async {
+  // =====================================================
+  // CREAR USUARIO
+  // =====================================================
 
-    if (!_formKey.currentState!
-        .validate()) {
-
+  Future<void> _crearUsuario() async {
+    if (!_formKey.currentState!.validate()) {
       return;
     }
 
@@ -57,12 +65,11 @@ class _UsuarioFormScreenState
     });
 
     try {
-
-      await _usuarioService
-          .invitarEmpleado(
+      await _usuarioService.invitarEmpleado(
         email: _emailController.text,
         nombre: _nombreController.text,
         apellido: _apellidoController.text,
+        password: _passwordController.text,
         rol: _rol,
       );
 
@@ -72,7 +79,7 @@ class _UsuarioFormScreenState
           .showSnackBar(
         const SnackBar(
           content: Text(
-            'Invitación enviada correctamente.',
+            'Usuario creado correctamente.',
           ),
         ),
       );
@@ -81,9 +88,7 @@ class _UsuarioFormScreenState
         context,
         true,
       );
-
     } catch (e) {
-
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
@@ -94,11 +99,8 @@ class _UsuarioFormScreenState
           ),
         ),
       );
-
     } finally {
-
       if (mounted) {
-
         setState(() {
           _cargando = false;
         });
@@ -106,10 +108,14 @@ class _UsuarioFormScreenState
     }
   }
 
-  String _nombreRol(String rol) {
+  // =====================================================
+  // NOMBRE DEL ROL
+  // =====================================================
 
+  String _nombreRol(
+    String rol,
+  ) {
     switch (rol) {
-
       case 'inventario':
         return 'Inventario';
 
@@ -124,11 +130,15 @@ class _UsuarioFormScreenState
     }
   }
 
+  // =====================================================
+  // BUILD
+  // =====================================================
+
   @override
-  Widget build(BuildContext context) {
-
+  Widget build(
+    BuildContext context,
+  ) {
     return Scaffold(
-
       appBar: AppBar(
         title: const Text(
           'Nuevo empleado',
@@ -136,26 +146,25 @@ class _UsuarioFormScreenState
       ),
 
       body: Form(
-
         key: _formKey,
 
         child: ListView(
-
           padding:
               const EdgeInsets.all(24),
 
           children: [
-
             const Icon(
               Icons.person_add,
               size: 80,
               color: Colors.red,
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(
+              height: 20,
+            ),
 
             const Text(
-              'Invitar empleado',
+              'Crear empleado',
               textAlign:
                   TextAlign.center,
               style: TextStyle(
@@ -165,27 +174,48 @@ class _UsuarioFormScreenState
               ),
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(
+              height: 8,
+            ),
+
+            const Text(
+              'El administrador asignará una contraseña inicial al empleado.',
+              textAlign:
+                  TextAlign.center,
+              style: TextStyle(
+                color: Colors.grey,
+              ),
+            ),
+
+            const SizedBox(
+              height: 30,
+            ),
+
+            // =================================================
+            // NOMBRE
+            // =================================================
 
             TextFormField(
-
               controller:
                   _nombreController,
 
               decoration:
                   const InputDecoration(
                 labelText: 'Nombre',
+
                 prefixIcon:
-                    Icon(Icons.person),
+                    Icon(
+                  Icons.person,
+                ),
+
                 border:
                     OutlineInputBorder(),
               ),
 
-              validator: (value) {
-
+              validator:
+                  (value) {
                 if (value == null ||
                     value.trim().isEmpty) {
-
                   return 'Ingresa el nombre';
                 }
 
@@ -193,27 +223,35 @@ class _UsuarioFormScreenState
               },
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(
+              height: 16,
+            ),
+
+            // =================================================
+            // APELLIDO
+            // =================================================
 
             TextFormField(
-
               controller:
                   _apellidoController,
 
               decoration:
                   const InputDecoration(
                 labelText: 'Apellido',
+
                 prefixIcon:
-                    Icon(Icons.person_outline),
+                    Icon(
+                  Icons.person_outline,
+                ),
+
                 border:
                     OutlineInputBorder(),
               ),
 
-              validator: (value) {
-
+              validator:
+                  (value) {
                 if (value == null ||
                     value.trim().isEmpty) {
-
                   return 'Ingresa el apellido';
                 }
 
@@ -221,10 +259,15 @@ class _UsuarioFormScreenState
               },
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(
+              height: 16,
+            ),
+
+            // =================================================
+            // CORREO
+            // =================================================
 
             TextFormField(
-
               controller:
                   _emailController,
 
@@ -235,22 +278,33 @@ class _UsuarioFormScreenState
                   const InputDecoration(
                 labelText:
                     'Correo electrónico',
+
                 prefixIcon:
-                    Icon(Icons.email),
+                    Icon(
+                  Icons.email,
+                ),
+
                 border:
                     OutlineInputBorder(),
               ),
 
-              validator: (value) {
+              validator:
+                  (value) {
+                final correo =
+                    value?.trim() ?? '';
 
-                if (value == null ||
-                    value.trim().isEmpty) {
-
+                if (correo.isEmpty) {
                   return 'Ingresa el correo';
                 }
 
-                if (!value.contains('@')) {
+                final regex =
+                    RegExp(
+                  r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
+                );
 
+                if (!regex.hasMatch(
+                  correo,
+                )) {
                   return 'Correo inválido';
                 }
 
@@ -258,99 +312,257 @@ class _UsuarioFormScreenState
               },
             ),
 
-            const SizedBox(height: 16),
+            const SizedBox(
+              height: 16,
+            ),
+
+            // =================================================
+            // CONTRASEÑA
+            // =================================================
+
+            TextFormField(
+              controller:
+                  _passwordController,
+
+              obscureText:
+                  _ocultarPassword,
+
+              decoration:
+                  InputDecoration(
+                labelText:
+                    'Contraseña inicial',
+
+                prefixIcon:
+                    const Icon(
+                  Icons.lock,
+                ),
+
+                suffixIcon:
+                    IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _ocultarPassword =
+                          !_ocultarPassword;
+                    });
+                  },
+
+                  icon: Icon(
+                    _ocultarPassword
+                        ? Icons.visibility
+                        : Icons.visibility_off,
+                  ),
+                ),
+
+                border:
+                    const OutlineInputBorder(),
+              ),
+
+              validator:
+                  (value) {
+                if (value == null ||
+                    value.isEmpty) {
+                  return 'Ingresa una contraseña';
+                }
+
+                if (value.length < 8) {
+                  return 'Debe tener al menos 8 caracteres';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(
+              height: 16,
+            ),
+
+            // =================================================
+            // CONFIRMAR CONTRASEÑA
+            // =================================================
+
+            TextFormField(
+              controller:
+                  _confirmarPasswordController,
+
+              obscureText:
+                  _ocultarConfirmacion,
+
+              decoration:
+                  InputDecoration(
+                labelText:
+                    'Confirmar contraseña',
+
+                prefixIcon:
+                    const Icon(
+                  Icons.lock_outline,
+                ),
+
+                suffixIcon:
+                    IconButton(
+                  onPressed: () {
+                    setState(() {
+                      _ocultarConfirmacion =
+                          !_ocultarConfirmacion;
+                    });
+                  },
+
+                  icon: Icon(
+                    _ocultarConfirmacion
+                        ? Icons.visibility
+                        : Icons.visibility_off,
+                  ),
+                ),
+
+                border:
+                    const OutlineInputBorder(),
+              ),
+
+              validator:
+                  (value) {
+                if (value == null ||
+                    value.isEmpty) {
+                  return 'Confirma la contraseña';
+                }
+
+                if (value !=
+                    _passwordController.text) {
+                  return 'Las contraseñas no coinciden';
+                }
+
+                return null;
+              },
+            ),
+
+            const SizedBox(
+              height: 16,
+            ),
+
+            // =================================================
+            // ROL
+            // =================================================
 
             DropdownButtonFormField<String>(
-
-              initialValue: _rol,
+              initialValue:
+                  _rol,
 
               decoration:
                   const InputDecoration(
                 labelText: 'Rol',
+
                 prefixIcon:
-                    Icon(Icons.badge),
+                    Icon(
+                  Icons.badge,
+                ),
+
                 border:
                     OutlineInputBorder(),
               ),
 
-              items: const [
-
+              items:
+                  const [
                 DropdownMenuItem(
                   value:
                       'inventario',
+
                   child:
-                      Text('Inventario'),
+                      Text(
+                    'Inventario',
+                  ),
                 ),
 
                 DropdownMenuItem(
                   value:
                       'compras_finanzas',
+
                   child:
                       Text(
-                        'Compras y Finanzas',
-                      ),
+                    'Compras y Finanzas',
+                  ),
                 ),
 
                 DropdownMenuItem(
                   value:
                       'ventas',
+
                   child:
-                      Text('Ventas'),
+                      Text(
+                    'Ventas',
+                  ),
                 ),
               ],
 
-              onChanged: (value) {
-
+              onChanged:
+                  (value) {
                 if (value != null) {
-
                   setState(() {
-                    _rol = value;
+                    _rol =
+                        value;
                   });
                 }
               },
             ),
 
-            const SizedBox(height: 30),
+            const SizedBox(
+              height: 12,
+            ),
+
+            Text(
+              'Rol seleccionado: ${_nombreRol(_rol)}',
+              textAlign:
+                  TextAlign.center,
+              style:
+                  const TextStyle(
+                color: Colors.grey,
+              ),
+            ),
+
+            const SizedBox(
+              height: 30,
+            ),
+
+            // =================================================
+            // CREAR
+            // =================================================
 
             SizedBox(
-
               height: 54,
 
-              child: FilledButton.icon(
-
+              child:
+                  FilledButton.icon(
                 onPressed:
                     _cargando
                         ? null
-                        : _enviarInvitacion,
+                        : _crearUsuario,
 
-                icon: _cargando
+                icon:
+                    _cargando
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child:
+                                CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Icon(
+                            Icons.person_add,
+                          ),
 
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child:
-                            CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
-                      )
-
-                    : const Icon(
-                        Icons.send,
-                      ),
-
-                label: Text(
+                label:
+                    Text(
                   _cargando
-                      ? 'ENVIANDO...'
-                      : 'ENVIAR INVITACIÓN',
+                      ? 'CREANDO...'
+                      : 'CREAR USUARIO',
                 ),
               ),
             ),
 
-            const SizedBox(height: 15),
+            const SizedBox(
+              height: 15,
+            ),
 
             const Text(
-              'El empleado recibirá un correo '
-              'para activar su cuenta.',
+              'El empleado podrá iniciar sesión inmediatamente con su correo y la contraseña inicial asignada.',
               textAlign:
                   TextAlign.center,
               style: TextStyle(
